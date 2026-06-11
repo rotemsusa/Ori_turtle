@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🐢 Turtle Trainer</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0f1117; color: #e8e8f0;
+  height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+}
+
+header {
+  background: #1a1d2e; border-bottom: 2px solid #3d4f8a;
+  padding: 4px 12px; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+header h1 { font-size: 0.85rem; color: #7eb8f7; }
+header .sub { font-size: 0.6rem; color: #8888aa; }
+
+/* MODE TABS */
+.mode-tabs {
+  display: flex; background: #0f1117; border-bottom: 2px solid #2a2d3e; flex-shrink: 0;
+}
+.mode-tab {
+  flex: 1; padding: 7px 4px; text-align: center; font-size: 0.78rem;
+  color: #5566aa; cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -2px; transition: all .15s;
+}
+.mode-tab.active { color: #7eb8f7; border-bottom-color: #5599ff; background: #13151f; }
+
+/* SCREEN */
+.screen { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
+.screen.active { display: flex; }
+
+/* ── FREE MODE ── */
+.top-area {
+  display: flex; flex-direction: row; flex-shrink: 0;
+  background: #0c0e18; padding: 5px; gap: 6px; align-items: flex-start;
+}
+canvas { border: 1.5px solid #2a2d3e; background: #050608; display: block; flex-shrink: 0; }
+.sidebar { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.pos-box { background: #13151f; border: 1px solid #2a2d3e; border-radius: 6px; padding: 5px 8px; font-family: 'Consolas', monospace; font-size: 0.72rem; color: #7eb8f7; direction: ltr; line-height: 1.7; }
+.ctrl-row { display: flex; gap: 4px; }
+.btn-c { flex:1; border:none; border-radius:5px; padding:6px 4px; font-size:0.72rem; cursor:pointer; font-weight:600; }
+.btn-run   { background:#1a4a1a; color:#77dd77; }
+.btn-undo  { background:#1a2a3a; color:#77aadd; }
+.btn-clear { background:#3a1a2a; color:#ee7799; }
+.divider { height:1px; background:#2a2d3e; flex-shrink:0; }
+.cmds { flex:1; min-height:0; display:flex; flex-direction:column; padding:4px; gap:4px; overflow:hidden; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:4px; flex-shrink:0; }
+.row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; flex:1; min-height:0; }
+.card { background:#1e2235; border:1.5px solid #2e3250; border-radius:7px; padding:5px 6px; display:flex; flex-direction:column; gap:4px; overflow:hidden; min-height:0; }
+.card-top { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+.ci { font-size:0.9rem; flex-shrink:0; }
+.cc { font-family:'Consolas',monospace; font-size:0.75rem; font-weight:700; direction:ltr; white-space:nowrap; }
+.cd { font-size:0.57rem; color:#6677aa; }
+.inp-row { display:flex; align-items:center; gap:4px; direction:ltr; flex-shrink:0; }
+.inp-row input, .gi { background:#0f1117; border:1px solid #3a3d55; border-radius:4px; padding:3px 4px; font-family:'Consolas',monospace; font-size:0.8rem; }
+.inp-row input { width:46px; color:#7eb8f7; }
+.gi { flex:1; min-width:0; color:#ff88cc; font-size:0.78rem; }
+.addbtn { background:#1a3a7a; border:none; border-radius:4px; padding:4px 7px; color:#7eb8f7; font-size:0.72rem; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+.addbtn:active { background:#2244aa; }
+.addbtn-full { width:100%; text-align:center; margin-top:2px; }
+.grow { display:flex; flex-direction:column; gap:3px; direction:ltr; flex-shrink:0; }
+.grow .lr { display:flex; align-items:center; gap:3px; }
+.grow label { font-size:0.65rem; color:#6677aa; width:10px; flex-shrink:0; }
+.dpad { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; direction:ltr; flex:1; }
+.dp { background:#1a2a4a; border:1px solid #2a3a6a; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:0.9rem; cursor:pointer; color:#7eb8f7; }
+.dp:active { background:#2244aa; }
+.dp-mid { background:#0f1117; border-color:#1e2235; color:#3a3a5a; font-size:0.6rem; }
+.pen-card { background:#1e2235; border:1.5px solid #2e3250; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; padding:6px 4px; overflow:hidden; }
+.pen-card:active { background:#252a40; border-color:#5599ff; }
+.pi { font-size:1.1rem; }
+.pc { font-family:'Consolas',monospace; font-size:0.7rem; font-weight:700; }
+.pd { font-size:0.55rem; color:#6677aa; text-align:center; }
+.c-f{color:#66ddaa;}.c-b{color:#dd9966;}.c-l{color:#aa88ff;}.c-r{color:#ff8899;}.c-pu{color:#ffcc44;}.c-pd{color:#44ccff;}.c-g{color:#ff88cc;}.c-sh{color:#ff88cc;}
+.prog-bar { flex-shrink:0; background:#13151f; border-top:1px solid #2a2d3e; padding:4px 10px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+.prog-bar span { font-size:0.7rem; color:#5566aa; }
+.prog-cnt { background:#1a3a7a; color:#7eb8f7; border-radius:10px; padding:1px 8px; font-size:0.68rem; font-family:'Consolas',monospace; }
+.prog-drawer { max-height:0; overflow:hidden; transition:max-height .25s; background:#0f1117; }
+.prog-drawer.open { max-height:130px; overflow-y:auto; }
+.prog-item { background:#1a1d2e; border-bottom:1px solid #1e2235; padding:5px 10px; font-family:'Consolas',monospace; font-size:0.78rem; direction:ltr; display:flex; align-items:center; gap:8px; }
+.prog-num { color:#3a4a6a; font-size:0.65rem; min-width:18px; }
+.prog-del { margin-left:auto; background:#3a1a1a; border:none; border-radius:3px; color:#ee5555; padding:1px 6px; font-size:0.72rem; cursor:pointer; }
+
+/* ── CHALLENGE MODE ── */
+.challenge-screen {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; background: #0f1117;
+}
+
+.challenge-top {
+  display: flex; flex-direction: row; flex-shrink: 0;
+  background: #0c0e18; padding: 5px; gap: 6px; align-items: flex-start;
+}
+
+.canvases {
+  display: flex; gap: 5px; flex-shrink: 0;
+}
+
+.canvas-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.canvas-lbl { font-size: 0.62rem; color: #5566aa; font-family: 'Consolas', monospace; }
+canvas.target { border-color: #3d6a3d; }
+canvas.attempt { border-color: #3d4f8a; }
+
+.challenge-sidebar {
+  display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0;
+}
+
+/* Score / feedback */
+.score-box {
+  background: #13151f; border: 1px solid #2a2d3e; border-radius: 7px;
+  padding: 6px 8px; font-size: 0.72rem; line-height: 1.7;
+}
+.score-val { font-size: 1.1rem; font-weight: 700; font-family: 'Consolas', monospace; }
+.score-good { color: #77dd77; }
+.score-close { color: #ffcc44; }
+.score-bad { color: #ee7799; }
+
+.challenge-btn {
+  border: none; border-radius: 6px; padding: 7px 6px; font-size: 0.75rem;
+  cursor: pointer; font-weight: 700; width: 100%;
+}
+.btn-check  { background: #1a4a1a; color: #77dd77; }
+.btn-next   { background: #1a3a7a; color: #7eb8f7; }
+.btn-reveal { background: #3a2a1a; color: #ffaa44; }
+
+/* Level indicator */
+.level-row {
+  display: flex; gap: 4px; align-items: center; flex-shrink: 0;
+}
+.level-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: #2a2d3e; flex-shrink: 0;
+}
+.level-dot.done { background: #33aa55; }
+.level-dot.current { background: #5599ff; }
+.level-lbl { font-size: 0.68rem; color: #5566aa; margin-right: auto; }
+
+/* challenge cmds same as free */
+.ch-cmds { flex:1; min-height:0; display:flex; flex-direction:column; padding:4px; gap:4px; overflow:hidden; }
+
+/* Reveal answer */
+.reveal-box {
+  background: #13151f; border: 1px solid #336633; border-radius: 7px;
+  padding: 6px 10px; direction: ltr; max-height: 100px; overflow-y: auto;
+}
+.reveal-box .rl { font-family: 'Consolas', monospace; font-size: 0.75rem; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.2rem">🐢</span>
+  <div><h1>Python Turtle Trainer</h1><div class="sub">בחר פקודה ← ראה את הצב זז</div></div>
+</header>
+
+<div class="mode-tabs">
+  <div class="mode-tab active" onclick="switchMode('free')">🎨 חופשי</div>
+  <div class="mode-tab" onclick="switchMode('challenge')">🏆 אתגר</div>
+</div>
+
+<!-- ══════════ FREE MODE ══════════ -->
+<div class="screen active" id="screen-free">
+  <div class="top-area">
+    <canvas id="freeCanvas"></canvas>
+    <div class="sidebar">
+      <div class="pos-box" id="posDisplay">x: 0 &nbsp; y: 0<br>↑ 90°</div>
+      <div class="ctrl-row">
+        <button class="btn-c btn-run"   onclick="freeReplay()">▶ Run</button>
+        <button class="btn-c btn-undo"  onclick="freeUndo()">↩ Undo</button>
+        <button class="btn-c btn-clear" onclick="freeClear()">🗑</button>
+      </div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="cmds" id="freeCmds">
+    <!-- Row 1 -->
+    <div class="row2">
+      <div class="card"><div class="card-top"><span class="ci">⬆️</span><div><div class="cc c-f">forward(n)</div><div class="cd">Move forward</div></div></div><div class="inp-row"><input type="number" id="fp_forward" value="50" min="1" max="500"><button class="addbtn" onclick="fAdd('forward')">+ Add</button></div></div>
+      <div class="card"><div class="card-top"><span class="ci">⬇️</span><div><div class="cc c-b">backward(n)</div><div class="cd">Move backward</div></div></div><div class="inp-row"><input type="number" id="fp_backward" value="50" min="1" max="500"><button class="addbtn" onclick="fAdd('backward')">+ Add</button></div></div>
+    </div>
+    <!-- Row 2 -->
+    <div class="row2">
+      <div class="card"><div class="card-top"><span class="ci">↰</span><div><div class="cc c-l">left(deg)</div><div class="cd">Turn left</div></div></div><div class="inp-row"><input type="number" id="fp_left" value="90" min="1" max="360"><button class="addbtn" onclick="fAdd('left')">+ Add</button></div></div>
+      <div class="card"><div class="card-top"><span class="ci">↱</span><div><div class="cc c-r">right(deg)</div><div class="cd">Turn right</div></div></div><div class="inp-row"><input type="number" id="fp_right" value="90" min="1" max="360"><button class="addbtn" onclick="fAdd('right')">+ Add</button></div></div>
+    </div>
+    <!-- Row 3 -->
+    <div class="row2">
+      
+      <div class="card"><div class="card-top"><span class="ci" style="font-size:.8rem">📍</span><div class="cc c-g" style="font-size:.68rem">goto(x,y)</div></div><div class="grow"><div class="lr"><label>x:</label><input type="number" id="fpx_goto" value="0" class="gi"></div><div class="lr"><label>y:</label><input type="number" id="fpy_goto" value="0" class="gi"></div></div><button class="addbtn addbtn-full" onclick="fAdd('goto')">+ Add</button></div>
+      <div style="display:flex;flex-direction:column;gap:4px;min-height:0;">
+        <div class="pen-card" style="flex:1" onclick="fAdd('pendown')"><span class="pi">🖊️</span><span class="pc c-pd">pendown()</span><span class="pd">Draw on</span></div>
+        <div class="pen-card" style="flex:1" onclick="fAdd('penup')"><span class="pi">✏️</span><span class="pc c-pu">penup()</span><span class="pd">Lift pen</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="prog-bar" onclick="toggleProg()"><span>💾 Program</span><span class="prog-cnt" id="progCount">0 commands</span></div>
+  <div class="prog-drawer" id="progDrawer"><div id="programList"></div></div>
+</div>
+
+<!-- ══════════ CHALLENGE MODE ══════════ -->
+<div class="screen" id="screen-challenge">
+  <div class="challenge-screen">
+
+    <div class="challenge-top">
+      <div class="canvases">
+        <div class="canvas-wrap">
+          <div class="canvas-lbl">🎯 Target</div>
+          <canvas id="targetCanvas" class="target"></canvas>
+        </div>
+        <div class="canvas-wrap">
+          <div class="canvas-lbl">✏️ Yours</div>
+          <canvas id="attemptCanvas" class="attempt"></canvas>
+        </div>
+      </div>
+      <div class="challenge-sidebar">
+        <div class="level-row" id="levelDots"></div>
+        <div class="score-box" id="scoreBox">
+          <div style="color:#8888aa;font-size:0.7rem">נסה לשחזר את הצורה!</div>
+          <div style="color:#5566aa;font-size:0.65rem;margin-top:3px">הוסף פקודות ולחץ בדוק ✓</div>
+        </div>
+        <button class="challenge-btn btn-check" onclick="checkAnswer()">✓ בדוק</button>
+        <button class="challenge-btn btn-reveal" onclick="revealAnswer()">👁 גלה תשובה</button>
+        <button class="challenge-btn btn-next" onclick="nextChallenge()">⏭ הבא</button>
+      </div>
+    </div>
+
+    <div id="revealArea" style="display:none;padding:4px;flex-shrink:0">
+      <div class="reveal-box" id="revealBox"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Same commands for challenge -->
+    <div class="ch-cmds">
+      <div class="row2">
+        <div class="card"><div class="card-top"><span class="ci">⬆️</span><div><div class="cc c-f">forward(n)</div><div class="cd">Move forward</div></div></div><div class="inp-row"><input type="number" id="cp_forward" value="50" min="1" max="500"><button class="addbtn" onclick="cAdd('forward')">+ Add</button></div></div>
+        <div class="card"><div class="card-top"><span class="ci">⬇️</span><div><div class="cc c-b">backward(n)</div><div class="cd">Move backward</div></div></div><div class="inp-row"><input type="number" id="cp_backward" value="50" min="1" max="500"><button class="addbtn" onclick="cAdd('backward')">+ Add</button></div></div>
+      </div>
+      <div class="row2">
+        <div class="card"><div class="card-top"><span class="ci">↰</span><div><div class="cc c-l">left(deg)</div><div class="cd">Turn left</div></div></div><div class="inp-row"><input type="number" id="cp_left" value="90" min="1" max="360"><button class="addbtn" onclick="cAdd('left')">+ Add</button></div></div>
+        <div class="card"><div class="card-top"><span class="ci">↱</span><div><div class="cc c-r">right(deg)</div><div class="cd">Turn right</div></div></div><div class="inp-row"><input type="number" id="cp_right" value="90" min="1" max="360"><button class="addbtn" onclick="cAdd('right')">+ Add</button></div></div>
+      </div>
+      <div class="row2">
+        <div class="card"><div class="card-top"><span class="ci" style="font-size:.8rem">📍</span><div class="cc c-g" style="font-size:.68rem">goto(x,y)</div></div><div class="grow"><div class="lr"><label>x:</label><input type="number" id="cpx_goto" value="0" class="gi"></div><div class="lr"><label>y:</label><input type="number" id="cpy_goto" value="0" class="gi"></div></div><button class="addbtn addbtn-full" onclick="cAdd('goto')">+ Add</button></div>
+        <div style="display:flex;flex-direction:column;gap:4px;min-height:0;">
+          <div class="pen-card" style="flex:1" onclick="cAdd('pendown')"><span class="pi">🖊️</span><span class="pc c-pd">pendown()</span><span class="pd">Draw on</span></div>
+          <div class="pen-card" style="flex:1" onclick="cAdd('penup')"><span class="pi">✏️</span><span class="pc c-pu">penup()</span><span class="pd">Lift pen</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// CHALLENGES
+// ═══════════════════════════════════════════
+const CHALLENGES = [
+  {
+    name: 'קו ישר',
+    hint: 'קו אחד קדימה',
+    steps: [
+      {cmd:'forward', param:100}
+    ]
+  },
+  {
+    name: 'ריבוע',
+    hint: '4 צלעות שוות',
+    steps: [
+      {cmd:'forward',param:80},{cmd:'right',param:90},
+      {cmd:'forward',param:80},{cmd:'right',param:90},
+      {cmd:'forward',param:80},{cmd:'right',param:90},
+      {cmd:'forward',param:80}
+    ]
+  },
+  {
+    name: 'משולש',
+    hint: '3 צלעות, פנה 120°',
+    steps: [
+      {cmd:'forward',param:90},{cmd:'right',param:120},
+      {cmd:'forward',param:90},{cmd:'right',param:120},
+      {cmd:'forward',param:90}
+    ]
+  },
+  {
+    name: 'מדרגות',
+    hint: 'forward + left, חזור 3 פעמים',
+    steps: [
+      {cmd:'forward',param:50},{cmd:'right',param:90},{cmd:'forward',param:50},{cmd:'left',param:90},
+      {cmd:'forward',param:50},{cmd:'right',param:90},{cmd:'forward',param:50},{cmd:'left',param:90},
+      {cmd:'forward',param:50},{cmd:'right',param:90},{cmd:'forward',param:50}
+    ]
+  },
+  {
+    name: 'אות L',
+    hint: 'קדימה, ימינה 90°, קדימה',
+    steps: [
+      {cmd:'forward',param:80},{cmd:'right',param:90},{cmd:'forward',param:50}
+    ]
+  },
+  {
+    name: 'אות Z',
+    hint: 'קדימה, אלכסון, קדימה',
+    steps: [
+      {cmd:'forward',param:70},{cmd:'right',param:135},{cmd:'forward',param:99},{cmd:'left',param:135},{cmd:'forward',param:70}
+    ]
+  },
+  {
+    name: 'ריבוע קטן → קפיצה → ריבוע גדול',
+    hint: 'penup/pendown לקפוץ',
+    steps: [
+      {cmd:'forward',param:40},{cmd:'right',param:90},{cmd:'forward',param:40},{cmd:'right',param:90},{cmd:'forward',param:40},{cmd:'right',param:90},{cmd:'forward',param:40},
+      {cmd:'penup'},{cmd:'goto',param:{x:60,y:0}},{cmd:'pendown'},
+      {cmd:'forward',param:70},{cmd:'right',param:90},{cmd:'forward',param:70},{cmd:'right',param:90},{cmd:'forward',param:70},{cmd:'right',param:90},{cmd:'forward',param:70}
+    ]
+  },
+];
+
+let currentChallenge = 0;
+let cProg = [];
+
+// ═══════════════════════════════════════════
+// CANVAS HELPERS
+// ═══════════════════════════════════════════
+function makeState() { return {x:0,y:0,angle:90,penDown:true}; }
+
+function execAll(steps, state, lines) {
+  steps.forEach(e => execStep(e, state, lines));
+}
+
+// angle stored as Python Turtle heading: 0=east(right), 90=north(up), 180=west(left), 270=south(down)
+// left = counter-clockwise = +angle, right = clockwise = -angle
+function execStep(e, s, lines) {
+  const {cmd,param}=e;
+  if(cmd==='penup'){s.penDown=false;return;}
+  if(cmd==='pendown'){s.penDown=true;return;}
+  if(cmd==='setheading'){s.angle=((param%360)+360)%360;return;}
+  if(cmd==='goto'){if(s.penDown)lines.push({x1:s.x,y1:s.y,x2:param.x,y2:param.y});s.x=param.x;s.y=param.y;return;}
+  if(cmd==='left') {s.angle=(s.angle+param)%360;return;}   // CCW = increase
+  if(cmd==='right'){s.angle=((s.angle-param)%360+360)%360;return;} // CW = decrease
+  // forward/backward: Python heading 90=up means canvas angle -90deg from east
+  // heading h => canvas radians = -(h * PI/180) measured from east
+  const d=cmd==='backward'?-param:param;
+  const rad = s.angle * Math.PI/180; // h degrees from east, Y-up
+  const nx=s.x + Math.cos(rad)*d;
+  const ny=s.y + Math.sin(rad)*d;   // Y-up coordinate system
+  if(s.penDown)lines.push({x1:s.x,y1:s.y,x2:nx,y2:ny});
+  s.x=nx;s.y=ny;
+}
+
+function drawOnCanvas(canvas, lines, turtleState, lineColor, showTurtle) {
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const CX=W/2, CY=H/2, SC=W/240;
+  const tX=x=>CX+x*SC, tY=y=>CY-y*SC;
+
+  ctx.clearRect(0,0,W,H);
+
+  // grid
+  const step=50*SC;
+  ctx.strokeStyle='#1a1d2e'; ctx.lineWidth=1;
+  for(let x=CX%step;x<W;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=CY%step;y<H;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  ctx.strokeStyle='#2a3555'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(CX,0);ctx.lineTo(CX,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,CY);ctx.lineTo(W,CY);ctx.stroke();
+  // axis labels
+  const fs=Math.max(7,W/38);
+  ctx.font=`${fs}px Consolas`;
+  [-100,-50,50,100].forEach(v=>{
+    ctx.fillStyle='#3a4a6a';
+    ctx.textAlign='center'; ctx.fillText(v, CX+v*SC, CY+fs+2);
+    ctx.textAlign='right';  ctx.fillText(v, CX-3, CY-v*SC+fs*0.35);
+  });
+  ctx.fillStyle='#4455aa'; ctx.textAlign='left'; ctx.fillText('0',CX+3,CY-3);
+
+  // lines
+  lines.forEach(l=>{
+    ctx.beginPath();ctx.strokeStyle=lineColor;ctx.lineWidth=2.5;
+    ctx.moveTo(tX(l.x1),tY(l.y1));ctx.lineTo(tX(l.x2),tY(l.y2));ctx.stroke();
+  });
+
+  // turtle — triangle pointing in direction of travel
+  if(showTurtle && turtleState){
+    const cx=tX(turtleState.x), cy=tY(turtleState.y);
+    const r=Math.max(7, W/36);
+    ctx.save();
+    ctx.translate(cx,cy);
+    // Python heading: 0=right, 90=up, 180=left, 270=down
+    // Canvas Y is flipped, so rotate by -heading (negate because Y flipped)
+    ctx.rotate(-turtleState.angle * Math.PI/180);
+    // triangle tip points RIGHT (0°), rotate handles direction
+    ctx.beginPath();
+    ctx.moveTo( r,    0);          // tip (forward = right before rotation)
+    ctx.lineTo(-r*0.7, -r*0.65);  // base top
+    ctx.lineTo(-r*0.7,  r*0.65);  // base bottom
+    ctx.closePath();
+    ctx.fillStyle = turtleState.penDown ? '#00dd77' : '#ddaa00';
+    ctx.fill();
+    ctx.strokeStyle = turtleState.penDown ? '#00ffaa' : '#ffdd44';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r*0.2, 0, Math.PI*2);
+    ctx.fillStyle = '#ffffff55';
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// Compare lines score
+function calcScore(targetLines, attemptLines) {
+  if(targetLines.length===0 && attemptLines.length===0) return 100;
+  if(targetLines.length===0 || attemptLines.length===0) return 0;
+  // Compare total path length and line count
+  const tLen = totalLen(targetLines), aLen = totalLen(attemptLines);
+  const lenScore = Math.max(0, 100 - Math.abs(tLen-aLen)/tLen*100);
+  const cntScore = targetLines.length===attemptLines.length ? 100 : Math.max(0, 100 - Math.abs(targetLines.length-attemptLines.length)*15);
+  return Math.round((lenScore*.6 + cntScore*.4));
+}
+
+function totalLen(lines) {
+  return lines.reduce((s,l)=>{
+    const dx=l.x2-l.x1, dy=l.y2-l.y1;
+    return s+Math.sqrt(dx*dx+dy*dy);
+  }, 0);
+}
+
+// ═══════════════════════════════════════════
+// CHALLENGE LOGIC
+// ═══════════════════════════════════════════
+function loadChallenge(idx) {
+  currentChallenge = idx;
+  cProg = [];
+  document.getElementById('revealArea').style.display='none';
+
+  const ch = CHALLENGES[idx];
+  const tc = document.getElementById('targetCanvas');
+  const tState = makeState(), tLines = [];
+  execAll(ch.steps, tState, tLines);
+  drawOnCanvas(tc, tLines, null, '#ffaa33', false);
+
+  // clear attempt
+  const ac = document.getElementById('attemptCanvas');
+  drawOnCanvas(ac, [], makeState(), '#00ff88', true);
+
+  // score box
+  document.getElementById('scoreBox').innerHTML=`<div style="color:#7eb8f7;font-size:0.75rem;font-weight:700">${ch.name}</div><div style="color:#8888aa;font-size:0.65rem;margin-top:2px">💡 ${ch.hint}</div><div style="color:#5566aa;font-size:0.65rem;margin-top:3px">הוסף פקודות ולחץ ✓ בדוק</div>`;
+
+  // level dots
+  const dots = document.getElementById('levelDots');
+  dots.innerHTML = `<span class="level-lbl">שלב ${idx+1}/${CHALLENGES.length}</span>`;
+  CHALLENGES.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='level-dot'+(i<idx?' done':i===idx?' current':'');
+    dots.appendChild(d);
+  });
+}
+
+function cAdd(id) {
+  let p=null;
+  if(id==='forward'||id==='backward') p=+document.getElementById(`cp_${id}`).value||50;
+  else if(id==='left'||id==='right')  p=+document.getElementById(`cp_${id}`).value||90;
+  else if(id==='goto') p={x:+document.getElementById('cpx_goto').value||0,y:+document.getElementById('cpy_goto').value||0};
+  cProg.push({cmd:id,param:p});
+  redrawAttempt();
+}
+function cQuickH(deg){cProg.push({cmd:'setheading',param:deg});redrawAttempt();}
+
+function redrawAttempt(){
+  const ac=document.getElementById('attemptCanvas');
+  const s=makeState(), ls=[];
+  execAll(cProg,s,ls);
+  drawOnCanvas(ac,ls,s,'#00ff88',true);
+}
+
+function checkAnswer(){
+  const ch=CHALLENGES[currentChallenge];
+  const tState=makeState(),tLines=[];
+  execAll(ch.steps,tState,tLines);
+  const aState=makeState(),aLines=[];
+  execAll(cProg,aState,aLines);
+  const score=calcScore(tLines,aLines);
+
+  let emoji, cls, msg;
+  if(score>=90){emoji='🎉';cls='score-good';msg='מושלם! כל הכבוד!';}
+  else if(score>=60){emoji='👍';cls='score-close';msg='קרוב מאוד! נסה שוב';}
+  else{emoji='💪';cls='score-bad';msg='נסה שוב — השתמש ברמז';}
+
+  document.getElementById('scoreBox').innerHTML=`
+    <div style="display:flex;align-items:center;gap:6px">
+      <span style="font-size:1.4rem">${emoji}</span>
+      <span class="score-val ${cls}">${score}%</span>
+    </div>
+    <div style="font-size:0.68rem;color:#8888aa;margin-top:3px">${msg}</div>`;
+}
+
+function revealAnswer(){
+  const ch=CHALLENGES[currentChallenge];
+  const box=document.getElementById('revealBox');
+  box.innerHTML='<div class="rl">'+ch.steps.map((s,i)=>{
+    const code=s.cmd==='penup'||s.cmd==='pendown'?`player.${s.cmd}()`
+      :s.cmd==='goto'?`player.goto(${s.param.x},${s.param.y})`
+      :`player.${s.cmd}(${s.param})`;
+    const cls={forward:'c-f',backward:'c-b',left:'c-l',right:'c-r',penup:'c-pu',pendown:'c-pd',goto:'c-g',setheading:'c-sh'}[s.cmd];
+    return `<span style="color:#3a4a6a;font-size:.65rem">${i+1}. </span><span class="${cls}">${code}</span><br>`;
+  }).join('')+'</div>';
+  document.getElementById('revealArea').style.display='block';
+}
+
+function nextChallenge(){
+  const next=(currentChallenge+1)%CHALLENGES.length;
+  loadChallenge(next);
+}
+
+// ═══════════════════════════════════════════
+// FREE MODE
+// ═══════════════════════════════════════════
+let fProg=[], fLines=[], fProgOpen=false;
+const fCanvas=document.getElementById('freeCanvas');
+const fCtx=fCanvas.getContext('2d');
+let fState=makeState();
+
+function fAdd(id){
+  let p=null;
+  if(id==='forward'||id==='backward') p=+document.getElementById(`fp_${id}`).value||50;
+  else if(id==='left'||id==='right')  p=+document.getElementById(`fp_${id}`).value||90;
+  else if(id==='goto') p={x:+document.getElementById('fpx_goto').value||0,y:+document.getElementById('fpy_goto').value||0};
+  fProg.push({cmd:id,param:p}); execStep({cmd:id,param:p},fState,fLines);
+  drawOnCanvas(fCanvas,fLines,fState,'#00ff88',true); fUpdPos(); fRenderProg();
+}
+function fQuickH(deg){fProg.push({cmd:'setheading',param:deg});execStep({cmd:'setheading',param:deg},fState,fLines);drawOnCanvas(fCanvas,fLines,fState,'#00ff88',true);fUpdPos();fRenderProg();}
+function freeClear(){fProg=[];fLines=[];fState=makeState();drawOnCanvas(fCanvas,[],fState,'#00ff88',true);fUpdPos();fRenderProg();}
+function freeUndo(){if(!fProg.length)return;fProg.pop();freeReplay();}
+function freeReplay(){fState=makeState();fLines=[];fProg.forEach(e=>execStep(e,fState,fLines));drawOnCanvas(fCanvas,fLines,fState,'#00ff88',true);fUpdPos();fRenderProg();}
+function fUpdPos(){
+  const h=((fState.angle%360)+360)%360;
+  const arr={0:'→', 90:'↑', 180:'←', 270:'↓'}[h]||'↗';
+  document.getElementById('posDisplay').innerHTML=`x: ${Math.round(fState.x)} &nbsp; y: ${Math.round(fState.y)}<br>${arr} ${h}°`;
+}
+function fRenderProg(){
+  const CLRS={forward:'c-f',backward:'c-b',left:'c-l',right:'c-r',penup:'c-pu',pendown:'c-pd',goto:'c-g',setheading:'c-sh'};
+  function cs(e){if(e.cmd==='penup'||e.cmd==='pendown')return`player.${e.cmd}()`;if(e.cmd==='goto')return`player.goto(${e.param.x},${e.param.y})`;if(e.cmd==='setheading')return`player.setheading(${e.param})`;return`player.${e.cmd}(${e.param})`;}
+  const list=document.getElementById('programList');
+  document.getElementById('progCount').textContent=`${fProg.length} commands`;
+  list.innerHTML='';
+  fProg.forEach((e,i)=>{const d=document.createElement('div');d.className='prog-item';d.innerHTML=`<span class="prog-num">${i+1}</span><span class="${CLRS[e.cmd]}">${cs(e)}</span><button class="prog-del" onclick="fRemove(${i})">✕</button>`;list.appendChild(d);});
+}
+function fRemove(i){fProg.splice(i,1);freeReplay();}
+function toggleProg(){fProgOpen=!fProgOpen;document.getElementById('progDrawer').classList.toggle('open',fProgOpen);}
+
+// ═══════════════════════════════════════════
+// INIT & RESIZE
+// ═══════════════════════════════════════════
+function initSizes(){
+  const size=Math.min(Math.floor(window.innerWidth*.58),Math.floor(window.innerHeight*.33),240);
+  fCanvas.width=fCanvas.height=size;
+  // challenge canvases — smaller, two side by side
+  const cSize=Math.min(Math.floor(window.innerWidth*.42),Math.floor(window.innerHeight*.28),190);
+  document.getElementById('targetCanvas').width=document.getElementById('targetCanvas').height=cSize;
+  document.getElementById('attemptCanvas').width=document.getElementById('attemptCanvas').height=cSize;
+  drawOnCanvas(fCanvas,fLines,fState,'#00ff88',true);
+  loadChallenge(currentChallenge);
+}
+
+function switchMode(m){
+  document.querySelectorAll('.mode-tab').forEach((t,i)=>t.classList.toggle('active',['free','challenge'][i]===m));
+  document.querySelectorAll('.screen').forEach((s,i)=>s.classList.toggle('active',['screen-free','screen-challenge'][i]===`screen-${m}`));
+  if(m==='challenge') loadChallenge(currentChallenge);
+}
+
+window.addEventListener('resize',initSizes);
+setTimeout(initSizes,80);
+</script>
+</body>
+</html>
